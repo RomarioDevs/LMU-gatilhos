@@ -1,40 +1,41 @@
 # LMU DualSense Feedback
 
-Aplicativo desktop para transformar entradas do **Fanatec CSL DD** e dados do **Le Mans Ultimate** em resistência adaptativa nos gatilhos e vibração no **PS5 DualSense**.
+Aplicativo desktop para transformar entradas do **Fanatec CSL DD** e dados do **Le Mans Ultimate** em resistência progressiva nos gatilhos R2/L2 e vibração no **PS5 DualSense**.
 
-## Integração Fanatec + DualSense
+## Resistência progressiva nos gatilhos
 
-- Lê os eixos do Fanatec CSL DD no Windows por SDL/DirectInput (somente leitura).
+- R2 recebe a resistência do acelerador.
+- L2 recebe a resistência do freio.
+- A força é atualizada em tempo real conforme a posição dos pedais.
+- Pedal solto: resistência desligada.
+- Meio curso: resistência intermediária.
+- Fim do curso: chega ao limite de força configurado.
+- O ajuste **Progressividade da resistência** muda a curva: 1.0 é quase linear; valores maiores concentram mais força perto do fim do pedal.
+- Os níveis máximos de R2 e L2 são configuráveis separadamente.
+
+O adaptador usa o modo de resistência contínua Rigid do DualSense e atualiza sua força continuamente. Isso cria uma resistência progressiva comandada pelo pedal Fanatec/LMU; não é uma medição física em newtons nem uma curva nativa multizona calibrada pelo firmware.
+
+## Integração Fanatec
+
+- Lê os eixos da base CSL DD no Windows por SDL/DirectInput (somente leitura).
 - Permite mapear os eixos reais de acelerador e freio para R2 e L2.
-- Salva o mapeamento dos eixos e a opção de inversão.
-- Aplica resistência progressiva nos gatilhos: quanto mais o pedal é pressionado, maior a resistência configurada.
-- Atualiza a resistência dinamicamente, acompanhando o movimento do pedal.
-- Mantém os motores esquerdo e direito do DualSense como canais separados de vibração.
+- Salva o mapeamento e a opção de inversão.
+- Não envia comandos nem interfere no force feedback da base Fanatec.
 
-Os pedais conectados ao CSL DD pela porta RJ12 são lidos através da base, no mesmo dispositivo USB. A Fanatec informa que os pedais CSL padrão não funcionam como dispositivo USB independente; a conexão direta depende de acessórios/modelos compatíveis. Veja a documentação da Fanatec em [pedais e conectividade](https://www.fanatec.com/eu/en/explorer/products/racing-wheels-wheel-bases/cables-for-fanatec-hardware/).
+## Vibração e telemetria
 
-## Efeitos dependentes da telemetria LMU
-
-Os campos do motor de feedback já reservam canais para ABS, TC, escorregamento dos pneus, suspensão, zebra e impactos. Porém, o leitor LMU deste repositório ainda está em modo seguro e precisa ser validado com o layout SharedMemoryInterface da versão instalada. Portanto, até essa etapa, os gatilhos podem acompanhar os eixos mapeados do Fanatec, mas os efeitos de ABS/TC/suspensão/impacto não devem ser considerados ativos.
-
-O programa não intercepta nem substitui o force feedback da base Fanatec. Ele lê os pedais e deixa o driver do CSL DD continuar controlando o motor do volante.
+Os canais de vibração estão preparados para RPM, perda de aderência, ABS, controle de tração, superfície, suspensão, zebra e impactos. O leitor de memória compartilhada LMU ainda precisa ser validado para a versão instalada. Esses eventos não devem ser considerados ativos até a integração de telemetria real estar concluída.
 
 ## Instalação
 
-Requisitos: Windows 10/11 x64, Python 3.11+, driver Fanatec instalado e CSL DD em modo PC.
-
-1. Conecte os pedais à base pelo cabo RJ12 e a base ao PC por USB.
-2. Ligue o CSL DD em modo PC (LED vermelho) e confirme os eixos no Fanatec App/Control Panel.
+1. Conecte a base CSL DD por USB e os pedais à base.
+2. Ligue o CSL DD em modo PC e confirme que aparece no Windows.
 3. Execute `install.bat`.
-4. Execute `run.bat`.
-5. Conecte o DualSense.
-6. Na seção Fanatec, observe os eixos brutos enquanto pressiona cada pedal.
-7. Selecione o eixo que corresponde ao acelerador e ao freio; marque Inverter quando o valor bruto cair no sentido contrário.
-8. Ajuste a intensidade de R2/L2 e ative o feedback.
+4. Abra o LMU e entre na pista.
+5. Execute `run.bat`.
+6. Conecte o DualSense, mapeie os eixos de acelerador e freio e ajuste a força/progressividade.
 
-## Como funciona a resistência
-
-R2 acompanha o acelerador e L2 acompanha o freio. A curva é progressiva, com menor resistência no começo do curso e aumento mais acentuado perto do fim. A escala de intensidade limita a força máxima enviada ao DualSense. Comece em valores moderados.
+Comece com forças baixas e aumente em sessões curtas. Se os gatilhos ficarem desconfortáveis, reduza os controles R2/L2 ou pressione Parar.
 
 ## Desenvolvimento
 
@@ -45,5 +46,3 @@ pip install -r requirements.txt
 python -m app
 python -m unittest discover -s tests
 ```
-
-Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/SETUP_LMU.md](docs/SETUP_LMU.md).
