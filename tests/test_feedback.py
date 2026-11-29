@@ -30,6 +30,18 @@ class FeedbackTests(unittest.TestCase):
         self.assertGreater(output.l2_strength, 0)
         self.assertGreater(output.r2_strength, output.l2_strength)
 
+    def test_one_pedal_axis_is_not_enough_to_activate_fanatec_mode(self):
+        engine = FeedbackEngine(FeedbackSettings(enabled=True, smoothing=1.0))
+        output = engine.update(
+            TelemetrySnapshot(
+                fanatec_connected=True,
+                fanatec_throttle=0.75,
+                fanatec_brake=None,
+            )
+        )
+        self.assertEqual(output.r2_strength, 0)
+        self.assertEqual(output.l2_strength, 0)
+
     def test_releasing_pedals_releases_trigger_force(self):
         engine = FeedbackEngine(FeedbackSettings(enabled=True, smoothing=1.0))
         engine.update(
