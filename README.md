@@ -1,59 +1,40 @@
 # LMU DualSense Feedback
 
-Aplicativo desktop para Windows que transforma dados de telemetria do **Le Mans Ultimate** em resistência adaptativa nos gatilhos L2/R2 e vibração no **PS5 DualSense**.
+Aplicativo desktop para transformar entradas do **Fanatec CSL DD** e dados do **Le Mans Ultimate** em resistência adaptativa nos gatilhos e vibração no **PS5 DualSense**.
 
-> **Estado: fundação do MVP publicada.** A interface, o motor de mapeamento e o adaptador HID estão no repositório. O leitor de telemetria ainda está em modo seguro (placeholder): os efeitos não serão acionados por dados fictícios. É necessária validação em Windows com o jogo e o controle reais.
+## Integração Fanatec + DualSense
 
-## O que já está implementado
+- Lê os eixos do Fanatec CSL DD no Windows por SDL/DirectInput (somente leitura).
+- Permite mapear os eixos reais de acelerador e freio para R2 e L2.
+- Salva o mapeamento dos eixos e a opção de inversão.
+- Aplica resistência progressiva nos gatilhos: quanto mais o pedal é pressionado, maior a resistência configurada.
+- Atualiza a resistência dinamicamente, acompanhando o movimento do pedal.
+- Mantém os motores esquerdo e direito do DualSense como canais separados de vibração.
 
-- Interface desktop em Tkinter com controles de intensidade e estado de conexão.
-- Motor de feedback independente da interface, com suavização e limites.
-- Adaptador DualSense usando `pydualsense 0.7.5`: detecção automática de USB/Bluetooth, resistência contínua Rigid em L2/R2 e motores de vibração.
-- Neutralização dos efeitos ao parar ou fechar o aplicativo.
-- Testes unitários do mapeamento de sinais.
-- Documentação de arquitetura e configuração do LMU.
+Os pedais conectados ao CSL DD pela porta RJ12 são lidos através da base, no mesmo dispositivo USB. A Fanatec informa que os pedais CSL padrão não funcionam como dispositivo USB independente; a conexão direta depende de acessórios/modelos compatíveis. Veja a documentação da Fanatec em [pedais e conectividade](https://www.fanatec.com/eu/en/explorer/products/racing-wheels-wheel-bases/cables-for-fanatec-hardware/).
 
-## O que falta antes de usar em pista
+## Efeitos dependentes da telemetria LMU
 
-- Implementar e validar o layout binário de `LMU_Data` contra o header SharedMemoryInterface da versão instalada do LMU.
-- Integrar o leitor ao loop de feedback e testar perda de telemetria/pausa.
-- Testar os efeitos físicos em USB e Bluetooth; calibrar forças e limites em pista.
-- Adicionar efeitos específicos de ABS, TC, zebras e impactos apenas quando os sinais estiverem comprovados.
+Os campos do motor de feedback já reservam canais para ABS, TC, escorregamento dos pneus, suspensão, zebra e impactos. Porém, o leitor LMU deste repositório ainda está em modo seguro e precisa ser validado com o layout SharedMemoryInterface da versão instalada. Portanto, até essa etapa, os gatilhos podem acompanhar os eixos mapeados do Fanatec, mas os efeitos de ABS/TC/suspensão/impacto não devem ser considerados ativos.
 
-## Arquitetura
-
-```text
-Le Mans Ultimate
-  └─ Shared Memory (LMU_Data)
-       └─ TelemetryReader ──> TelemetrySnapshot
-                                └─ FeedbackEngine
-                                     ├─ TriggerEffect (L2/R2)
-                                     └─ Haptics (rumble)
-                                          └─ DualSenseAdapter (HID)
-                                               └─ DualSense PS5
-```
-
-## Requisitos
-
-- Windows 10/11 x64
-- Python 3.11+
-- Le Mans Ultimate atualizado
-- DualSense original (USB e Bluetooth detectados automaticamente pelo backend HID)
+O programa não intercepta nem substitui o force feedback da base Fanatec. Ele lê os pedais e deixa o driver do CSL DD continuar controlando o motor do volante.
 
 ## Instalação
 
-1. Instale Python 3.11 ou superior.
-2. Clone este repositório.
+Requisitos: Windows 10/11 x64, Python 3.11+, driver Fanatec instalado e CSL DD em modo PC.
+
+1. Conecte os pedais à base pelo cabo RJ12 e a base ao PC por USB.
+2. Ligue o CSL DD em modo PC (LED vermelho) e confirme os eixos no Fanatec App/Control Panel.
 3. Execute `install.bat`.
 4. Execute `run.bat`.
-5. No LMU, habilite **Settings → Gameplay → Enable Plugins** e reinicie o jogo.
+5. Conecte o DualSense.
+6. Na seção Fanatec, observe os eixos brutos enquanto pressiona cada pedal.
+7. Selecione o eixo que corresponde ao acelerador e ao freio; marque Inverter quando o valor bruto cair no sentido contrário.
+8. Ajuste a intensidade de R2/L2 e ative o feedback.
 
-## Segurança
+## Como funciona a resistência
 
-- O programa não injeta comandos de aceleração/freio no jogo.
-- Intensidades são limitadas e configuráveis.
-- O feedback fica desabilitado enquanto a telemetria real não estiver validada.
-- Comece com intensidades baixas. Resistência excessiva pode cansar os dedos.
+R2 acompanha o acelerador e L2 acompanha o freio. A curva é progressiva, com menor resistência no começo do curso e aumento mais acentuado perto do fim. A escala de intensidade limita a força máxima enviada ao DualSense. Comece em valores moderados.
 
 ## Desenvolvimento
 
@@ -66,10 +47,3 @@ python -m unittest discover -s tests
 ```
 
 Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/SETUP_LMU.md](docs/SETUP_LMU.md).
-
-## Referências
-
-- [TeleMU](https://github.com/SeamusMullan/TeleMU) — referência para a estrutura de memória compartilhada do LMU.
-- [pydualsense](https://github.com/flok/pydualsense) — comunicação HID com o DualSense.
-
-Projeto independente, sem afiliação à Sony ou à Motorsport Games.
