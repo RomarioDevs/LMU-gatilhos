@@ -1,17 +1,31 @@
-# Configuração do Le Mans Ultimate
+# Configuração do LMU e Fanatec CSL DD
 
-1. Abra o LMU.
-2. Acesse **Settings → Gameplay**.
-3. Ative **Enable Plugins**.
-4. Feche e reinicie o jogo.
-5. Inicie uma sessão e confirme que a memória compartilhada `LMU_Data` está disponível.
-6. Inicie o aplicativo e verifique o estado da telemetria.
+## Fanatec
 
-A opção de plugins é necessária para a interface de memória compartilhada documentada pela comunidade. O nome/caminho de opções pode mudar entre versões do jogo.
+1. Instale o driver/Fanatec App atual e confirme que o CSL DD funciona no painel de controle.
+2. Use o modo PC da base (LED vermelho).
+3. Conecte os pedais à entrada PEDAL da base usando o cabo RJ12, caso utilize esse caminho.
+4. Conecte a base ao computador por USB.
+5. Abra o programa e observe os valores brutos dos eixos.
+6. Mapeie os eixos de acelerador e freio na interface. Inverta o eixo se a leitura diminuir ao pressionar o pedal.
+
+A documentação da Fanatec explica que a base agrega os sinais dos pedais conectados por RJ12 e os envia ao PC pela conexão USB. Pedais CSL padrão não possuem USB próprio; a conexão independente depende de acessórios ou versões compatíveis com USB.
+
+## DualSense
+
+1. Conecte o DualSense preferencialmente por USB no primeiro teste.
+2. Clique em Conectar DualSense.
+3. Ajuste R2/L2 em intensidade moderada.
+4. Ative o feedback e pressione os pedais para conferir a resposta.
+
+## Telemetria de carro do LMU
+
+O leitor de memória compartilhada ainda precisa ser validado contra o header SharedMemoryInterface da instalação do jogo. Enquanto essa etapa não for concluída, ABS, TC, zebra, suspensão, impactos e FFB do LMU continuam desativados como sinais reais.
 
 ## Diagnóstico
 
-- "LMU não detectado": confirme que o jogo está aberto, plugins habilitados e sessão carregada.
-- "Sem veículo do jogador": entre na pista, não permaneça apenas no menu.
-- "Controle não encontrado": teste primeiro via USB, feche Steam Input/DSX/DS4Windows temporariamente para evitar disputa do dispositivo.
-- Se os gatilhos não responderem, não aumente a força: confirme o backend HID e o transporte primeiro.
+- Fanatec não aparece: verifique driver, cabo USB e LED vermelho de modo PC.
+- Eixo varia ao contrário: marque Inverter.
+- Acelerador e freio usam o mesmo eixo: verifique a opção Combined Pedals no software Fanatec.
+- DualSense não vibra: verifique conexão USB/Bluetooth e se outro software não está ocupando o controle.
+- Resistência muito forte: reduza os sliders de R2/L2; não aumente a força máxima para compensar um mapeamento de eixo incorreto.
