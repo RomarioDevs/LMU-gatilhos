@@ -1,40 +1,32 @@
 # Arquitetura técnica
 
-## Fontes de entrada
+## Resistência adaptativa progressiva
 
-### Fanatec CSL DD
+Os valores dos pedais do Fanatec CSL DD (ou, como fallback, as entradas do LMU) são normalizados de 0 a 1.
 
-O módulo app/fanatec.py localiza o dispositivo Fanatec exposto ao Windows e lê seus eixos/botões via SDL/DirectInput. É somente leitura: não envia comandos HID nem assume o force feedback da base.
+- R2 recebe a curva progressiva do acelerador.
+- L2 recebe a curva progressiva do freio.
+- A potência da curva é configurável entre 1.0 e 3.0.
+- Os limites máximos de R2 e L2 são controles separados.
+- O motor aplica suavização para não produzir mudanças bruscas.
 
-A ordem dos eixos não é presumida. O usuário observa os valores brutos e seleciona qual eixo representa acelerador e freio. O mapeamento e a inversão são salvos no perfil local do usuário.
+A força calculada é convertida para 0–255 e enviada ao modo Rigid do DualSense pelo parâmetro de força do gatilho. O aplicativo atualiza esse valor enquanto o pedal se move. A API pydualsense documenta Rigid como resistência contínua e os parâmetros de força como campos do relatório HID.
 
-### Le Mans Ultimate
-
-O modelo TelemetrySnapshot possui campos para RPM, grip/slip, ABS, TC, FFB, torque de direção, aceleração, suspensão, zebra e impacto. O leitor app/telemetry.py ainda precisa receber o layout SharedMemoryInterface correspondente à versão instalada do LMU antes que esses sinais sejam considerados reais.
+**Limite:** esse método altera a força contínua ao longo do tempo com base no pedal. Não programa, por si só, uma tabela nativa de resistência diferente para cada posição interna do gatilho. O resultado deve ser calibrado no controle real.
 
 ## Pipeline
 
-1. FanatecInput lê os eixos de pedais e volante.
-2. TelemetryReader fornece sinais do veículo quando estiver validado.
-3. FeedbackEngine prefere os valores dos pedais Fanatec quando mapeados; caso contrário, usa os valores de pedal do LMU.
-4. R2 recebe uma curva progressiva do acelerador; L2 recebe uma curva progressiva do freio.
-5. O adaptador DualSense ajusta a resistência dos gatilhos continuamente.
-6. Os motores esquerdo/direito permanecem separados para distinguir eventos graves e agudos.
-7. Se não houver fonte válida, o aplicativo neutraliza os efeitos.
-
-## Perfil de sensação
-
-- R2: curva progressiva do acelerador, com ajuste por intensidade.
-- L2: curva progressiva do freio, com ajuste por intensidade.
-- Canal grave: reservado para suspensão, piso e impactos.
-- Canal agudo: reservado para pneus escorregando, ABS, TC e zebras.
-
-O eixo de freio padrão é apenas posição do pedal. Em um pedal load-cell, a saída normalizada representa a força medida pela célula de carga; em um pedal potenciométrico, representa o curso/posição. A sensação no DualSense é uma simulação tátil configurável e não mede nem reproduz literalmente a força em newtons aplicada ao pedal.
+1. FanatecInput lê os eixos de pedais.
+2. TelemetryReader fornece dados do carro quando estiver validado.
+3. FeedbackEngine escolhe Fanatec como fonte de pedal quando acelerador e freio estão mapeados; caso contrário, usa entradas de pedal do LMU.
+4. O motor calcula as curvas progressivas de R2 e L2 e os canais independentes dos motores esquerdo/direito.
+5. O adaptador DualSense atualiza os efeitos em tempo real.
+6. Perda da fonte ou comando Parar neutraliza os efeitos.
 
 ## Segurança
 
 - Não envia torque nem comandos ao CSL DD.
 - Não altera acelerador ou freio no jogo.
-- A resistência máxima é limitada e ajustável.
+- Força máxima limitada a 100% da faixa da aplicação.
 - Começar com intensidade moderada e aumentar em testes curtos.
-- Perda da fonte de entrada ou comando Parar neutraliza os gatilhos e motores.
+- Perda da fonte de entrada ou comando Parar neutraliza gatilhos e motores.
