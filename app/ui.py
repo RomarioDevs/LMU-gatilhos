@@ -112,8 +112,8 @@ class App:
         controls.pack(fill="x", pady=8)
         self.vars = {}
         for key, label, initial in (
-            ("r2_max", "R2 • força máxima do acelerador", 68),
-            ("l2_max", "L2 • força máxima do freio", 72),
+            ("r2_max", "R2 • força máxima do acelerador", 45),
+            ("l2_max", "L2 • força máxima do freio", 50),
             ("rumble_max", "Vibração dos motores", 42),
         ):
             row = ttk.Frame(controls)
