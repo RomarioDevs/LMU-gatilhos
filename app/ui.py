@@ -12,8 +12,8 @@ class App:
     def __init__(self, root):
         self.root = root
         self.root.title("LMU DualSense Feedback")
-        self.root.geometry("900x760")
-        self.root.minsize(780, 650)
+        self.root.geometry("900x790")
+        self.root.minsize(780, 680)
 
         self.reader = TelemetryReader()
         self.fanatec = FanatecInput()
@@ -44,7 +44,7 @@ class App:
         ).pack(anchor="w")
         ttk.Label(
             outer,
-            text="Fanatec CSL DD • Gatilhos adaptativos • Vibração por telemetria",
+            text="Fanatec CSL DD • Resistência progressiva em R2/L2 • Vibração por telemetria",
             foreground="#777"
         ).pack(anchor="w", pady=(2, 12))
 
@@ -104,16 +104,16 @@ class App:
         self.axis_values.pack(anchor="w", pady=(7, 0))
         ttk.Label(
             wheel,
-            text="O mapeamento é salvo automaticamente. Pedais ligados à base pelo cabo RJ12 são lidos pelo USB da base.",
+            text="O mapeamento é salvo automaticamente. Pedais conectados à base pelo RJ12 são lidos pelo USB da base.",
             wraplength=820, foreground="#777"
         ).pack(anchor="w", pady=(5, 0))
 
-        controls = ttk.LabelFrame(outer, text="Força dos gatilhos e vibração", padding=10)
+        controls = ttk.LabelFrame(outer, text="Resistência dos gatilhos e vibração", padding=10)
         controls.pack(fill="x", pady=8)
         self.vars = {}
         for key, label, initial in (
-            ("r2_max", "R2 • resistência do acelerador", 68),
-            ("l2_max", "L2 • resistência do freio", 72),
+            ("r2_max", "R2 • força máxima do acelerador", 68),
+            ("l2_max", "L2 • força máxima do freio", 72),
             ("rumble_max", "Vibração dos motores", 42),
         ):
             row = ttk.Frame(controls)
@@ -126,10 +126,27 @@ class App:
             ).pack(side="left", fill="x", expand=True, padx=8)
             ttk.Label(row, textvariable=var, width=4).pack(side="right")
 
+        curve_row = ttk.Frame(controls)
+        curve_row.pack(fill="x", pady=(7, 2))
+        ttk.Label(curve_row, text="Progressividade da resistência", width=34).pack(side="left")
+        self.curve_var = tk.DoubleVar(value=1.85)
+        ttk.Scale(
+            curve_row, from_=1.0, to=3.0, variable=self.curve_var,
+            orient="horizontal"
+        ).pack(side="left", fill="x", expand=True, padx=8)
+        self.curve_label = ttk.Label(curve_row, text="1.9", width=4)
+        self.curve_label.pack(side="right")
+
+        ttk.Label(
+            controls,
+            text="Pedal solto = sem resistência • meio curso = força intermediária • pedal no fim = força máxima.",
+            wraplength=820, foreground="#777"
+        ).pack(anchor="w", pady=(5, 0))
+
         self.enabled = tk.BooleanVar(value=False)
         ttk.Checkbutton(
             outer,
-            text="Ativar resistência adaptativa e feedback do DualSense",
+            text="Ativar resistência progressiva e feedback do DualSense",
             variable=self.enabled,
             command=self.toggle
         ).pack(anchor="w", pady=(3, 8))
@@ -163,9 +180,9 @@ class App:
         self.feedback_label.pack(anchor="w", pady=(8, 0))
 
         note = (
-            "Para efeitos de ABS, TC, suspensão, zebra e impactos, o leitor de memória "
-            "compartilhada do LMU ainda precisa ser validado para a versão instalada. "
-            "Sem esses dados, o programa usa somente os pedais Fanatec mapeados."
+            "O leitor real de ABS, TC, suspensão, zebra e impactos do LMU ainda precisa "
+            "ser validado para a versão instalada. Até lá, a resistência progressiva usa "
+            "os pedais Fanatec mapeados (ou as entradas de pedal do LMU)."
         )
         ttk.Label(
             outer, text=note, wraplength=850, foreground="#8a641f"
@@ -210,7 +227,7 @@ class App:
             self.enabled.set(False)
             messagebox.showinfo(
                 "Entrada não configurada",
-                "O LMU ainda não fornece telemetria validada. Conecte o Fanatec e selecione os eixos de acelerador e freio."
+                "Conecte o Fanatec e selecione os eixos de acelerador e freio, ou entre na pista com telemetria LMU válida."
             )
             return
         if not self.enabled.get():
@@ -300,6 +317,8 @@ class App:
         self.settings.r2_max = self.vars["r2_max"].get() / 100
         self.settings.l2_max = self.vars["l2_max"].get() / 100
         self.settings.rumble_max = self.vars["rumble_max"].get() / 100
+        self.settings.curve_power = self.curve_var.get()
+        self.curve_label.config(text=f"{self.settings.curve_power:.1f}")
         self.settings.enabled = bool(self.enabled.get())
 
         fanatec_pedals_ready = (
