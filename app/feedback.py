@@ -41,17 +41,18 @@ class FeedbackEngine:
         return FeedbackCommand()
 
     def update(self, data: TelemetrySnapshot) -> FeedbackCommand:
-        has_fanatec_pedals = (
+        fanatec_pedals_ready = (
             data.fanatec_connected
-            and (data.fanatec_throttle is not None or data.fanatec_brake is not None)
+            and data.fanatec_throttle is not None
+            and data.fanatec_brake is not None
         )
-        source_active = data.game_active or has_fanatec_pedals
+        source_active = data.game_active or fanatec_pedals_ready
 
         if not self.settings.enabled or not source_active:
             return self.reset()
 
-        # Fanatec é a referência dos pedais quando os eixos foram mapeados.
-        # O valor do LMU permanece como fallback.
+        # Fanatec é a referência dos pedais quando os dois eixos foram mapeados.
+        # O valor do LMU permanece como fallback para sessões sem Fanatec.
         throttle = clamp(
             data.fanatec_throttle
             if data.fanatec_throttle is not None
@@ -72,8 +73,7 @@ class FeedbackEngine:
             else 0.0
         )
 
-        # Perfil progressivo: pouca resistência no início do curso e aumento
-        # acentuado perto do fim, acompanhando a pressão/posição do pedal.
+        # Curvas progressivas: o esforço tátil cresce mais no fim do curso.
         r2_curve = throttle ** 1.28
         l2_curve = brake ** 1.36
         r2_load = 0.82 + 0.18 * rpm_ratio if rpm_ratio > 0 else 1.0
@@ -86,7 +86,6 @@ class FeedbackEngine:
             if brake > 0.015 else 0.0
         )
 
-        # O estado ABS/TC só é real quando o leitor LMU preencher esses campos.
         slip = clamp(
             (data.grip_slip - self.settings.slip_threshold)
             / max(0.01, 1.0 - self.settings.slip_threshold)
@@ -104,7 +103,7 @@ class FeedbackEngine:
             0.16 + 0.84 * pulse(now, 22.0, 0.36)
         )
 
-        # Vibração grave para suspensão/impacto; aguda para pneu, ABS, TC e zebra.
+        # Canal grave: suspensão e impactos. Canal agudo: pneu, ABS, TC e zebra.
         low_target = clamp(data.suspension_roughness)
         if data.impact_time > self._last_impact_time + 0.001:
             self._last_impact_time = data.impact_time
