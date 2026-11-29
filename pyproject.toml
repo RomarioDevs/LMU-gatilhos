@@ -1,0 +1,10 @@
+[project]
+name = "lmu-dualsense-feedback"
+version = "0.1.0"
+description = "Feedback adaptativo do DualSense baseado na telemetria do Le Mans Ultimate"
+requires-python = ">=3.11"
+dependencies = ["pydualsense>=0.7.1"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
