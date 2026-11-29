@@ -104,7 +104,7 @@ class App:
         self.axis_values.pack(anchor="w", pady=(7, 0))
         ttk.Label(
             wheel,
-            text="O mapeamento é salvo automaticamente. No CSL DD, os pedais ligados à base pelo cabo RJ12 aparecem junto com a base.",
+            text="O mapeamento é salvo automaticamente. Pedais ligados à base pelo cabo RJ12 são lidos pelo USB da base.",
             wraplength=820, foreground="#777"
         ).pack(anchor="w", pady=(5, 0))
 
@@ -274,10 +274,18 @@ class App:
             )
         )
 
+        throttle_view = (
+            data.fanatec_throttle
+            if data.fanatec_throttle is not None else data.throttle
+        )
+        brake_view = (
+            data.fanatec_brake
+            if data.fanatec_brake is not None else data.brake
+        )
         self.values.config(
             text=(
-                f"R2/acelerador: {data.fanatec_throttle if data.fanatec_throttle is not None else data.throttle:5.0%}    "
-                f"L2/freio: {data.fanatec_brake if data.fanatec_brake is not None else data.brake:5.0%}    "
+                f"R2/acelerador: {throttle_view:5.0%}    "
+                f"L2/freio: {brake_view:5.0%}    "
                 f"RPM: {data.rpm:5.0f}    Velocidade: {data.speed_kph:6.1f} km/h"
             )
         )
@@ -296,7 +304,8 @@ class App:
 
         fanatec_pedals_ready = (
             wheel.connected
-            and (wheel.throttle is not None or wheel.brake is not None)
+            and wheel.throttle is not None
+            and wheel.brake is not None
         )
         self._input_ready = data.game_active or fanatec_pedals_ready
         can_apply = (
