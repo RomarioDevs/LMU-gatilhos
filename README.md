@@ -1,16 +1,24 @@
 # LMU DualSense Feedback
 
-Aplicativo para Windows que conecta a telemetria do **Le Mans Ultimate** aos gatilhos adaptativos e ao feedback háptico do controle **PS5 DualSense**.
+Aplicativo desktop para Windows que transforma dados de telemetria do **Le Mans Ultimate** em resistência adaptativa nos gatilhos L2/R2 e vibração no **PS5 DualSense**.
 
-> Estado: MVP inicial em desenvolvimento. O modo de telemetria e a comunicação com o controle precisam ser validados em uma máquina Windows com LMU e DualSense reais. Nenhum efeito é enviado ao controle até o usuário ativar a conexão.
+> **Estado: fundação do MVP publicada.** A interface, o motor de mapeamento e o adaptador HID estão no repositório. O leitor de telemetria ainda está em modo seguro (placeholder): os efeitos não serão acionados por dados fictícios. É necessária validação em Windows com o jogo e o controle reais.
 
-## Objetivos
+## O que já está implementado
 
-- Ler telemetria oficial compartilhada pelo LMU (buffer `LMU_Data`).
-- Ajustar resistência adaptativa de R2 (acelerador) e L2 (freio).
-- Produzir efeitos hápticos filtrados para ABS, controle de tração e zebras/impactos quando os sinais estiverem disponíveis.
-- Funcionar por USB e Bluetooth, respeitando as limitações HID do Windows e da biblioteca escolhida.
-- Oferecer perfis por classe de carro, intensidade, zona morta, suavização e botão de parada segura.
+- Interface desktop em Tkinter com controles de intensidade e estado de conexão.
+- Motor de feedback independente da interface, com suavização e limites.
+- Adaptador DualSense usando `pydualsense 0.7.5`: detecção automática de USB/Bluetooth, resistência contínua Rigid em L2/R2 e motores de vibração.
+- Neutralização dos efeitos ao parar ou fechar o aplicativo.
+- Testes unitários do mapeamento de sinais.
+- Documentação de arquitetura e configuração do LMU.
+
+## O que falta antes de usar em pista
+
+- Implementar e validar o layout binário de `LMU_Data` contra o header SharedMemoryInterface da versão instalada do LMU.
+- Integrar o leitor ao loop de feedback e testar perda de telemetria/pausa.
+- Testar os efeitos físicos em USB e Bluetooth; calibrar forças e limites em pista.
+- Adicionar efeitos específicos de ABS, TC, zebras e impactos apenas quando os sinais estiverem comprovados.
 
 ## Arquitetura
 
@@ -25,15 +33,12 @@ Le Mans Ultimate
                                                └─ DualSense PS5
 ```
 
-A UI é desacoplada do loop de telemetria. O motor de feedback limita a frequência de atualização, suaviza sinais, aplica histerese e envia neutralização ao desconectar ou parar.
-
 ## Requisitos
 
 - Windows 10/11 x64
 - Python 3.11+
 - Le Mans Ultimate atualizado
-- DualSense original
-- USB recomendado para a primeira validação; Bluetooth é suportado pela biblioteca HID, mas recursos hápticos e gatilhos podem variar conforme firmware, driver e transporte.
+- DualSense original (USB e Bluetooth detectados automaticamente pelo backend HID)
 
 ## Instalação
 
@@ -41,21 +46,14 @@ A UI é desacoplada do loop de telemetria. O motor de feedback limita a frequên
 2. Clone este repositório.
 3. Execute `install.bat`.
 4. Execute `run.bat`.
-5. No LMU, habilite **Settings → Gameplay → Enable Plugins** e reinicie o jogo para publicar a memória compartilhada.
+5. No LMU, habilite **Settings → Gameplay → Enable Plugins** e reinicie o jogo.
 
 ## Segurança
 
-- O aplicativo nunca injeta comandos de aceleração/freio no jogo.
-- O software apenas lê telemetria e controla os efeitos físicos do DualSense.
-- Ao perder telemetria, fechar a janela ou pressionar Parar, os gatilhos devem voltar ao estado neutro e a vibração deve cessar.
-- Comece com intensidades baixas. Resistência excessiva pode cansar os dedos e prejudicar a condução.
-
-## Limitações conhecidas
-
-- A leitura de `LMU_Data` depende do layout de memória da versão instalada do jogo. O leitor deve validar tamanho/versão antes de interpretar a estrutura.
-- A biblioteca Python `pydualsense` declara os gatilhos adaptativos como recurso em desenvolvimento. O adaptador isola essa dependência para permitir substituir a implementação por HID nativo caso necessário.
-- O ABS/TC só podem gerar efeitos dedicados se a versão do buffer expuser os respectivos estados ou se forem inferidos com segurança a partir de outros sinais.
-- O aplicativo ainda não foi testado em hardware real nesta etapa de criação remota.
+- O programa não injeta comandos de aceleração/freio no jogo.
+- Intensidades são limitadas e configuráveis.
+- O feedback fica desabilitado enquanto a telemetria real não estiver validada.
+- Comece com intensidades baixas. Resistência excessiva pode cansar os dedos.
 
 ## Desenvolvimento
 
@@ -64,14 +62,14 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python -m app
+python -m unittest discover -s tests
 ```
 
-Veja [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/SETUP_LMU.md](docs/SETUP_LMU.md).
+Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/SETUP_LMU.md](docs/SETUP_LMU.md).
 
-## Créditos e referências
+## Referências
 
-- [TeleMU](https://github.com/SeamusMullan/TeleMU) — referência pública para layout de memória compartilhada LMU.
-- [pydualsense](https://github.com/flok/pydualsense) — controle HID DualSense em Python.
-- [Documentação LMU Shared Memory](https://racesimtools.com/lmu-director/documentation/shared-memory).
+- [TeleMU](https://github.com/SeamusMullan/TeleMU) — referência para a estrutura de memória compartilhada do LMU.
+- [pydualsense](https://github.com/flok/pydualsense) — comunicação HID com o DualSense.
 
-Este projeto é independente e não é afiliado à Sony nem à Motorsport Games.
+Projeto independente, sem afiliação à Sony ou à Motorsport Games.
