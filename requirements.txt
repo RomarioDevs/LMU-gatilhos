@@ -1,3 +1,1 @@
-# Interface HID DualSense — validar compatibilidade no Windows
-pydualsense>=0.7.1
-# Leitura e UI usam apenas a biblioteca padrão no MVP.
+pydualsense==0.7.5
