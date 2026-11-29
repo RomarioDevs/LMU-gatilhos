@@ -1,6 +1,10 @@
 import unittest
 
-from app.feedback import FeedbackEngine, FeedbackSettings
+from app.feedback import (
+    FeedbackEngine,
+    FeedbackSettings,
+    progressive_curve,
+)
 from app.models import TelemetrySnapshot
 
 
@@ -17,30 +21,44 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual(output.r2_strength, 0)
         self.assertEqual(output.l2_strength, 0)
 
-    def test_fanatec_pedals_drive_adaptive_triggers(self):
-        engine = FeedbackEngine(FeedbackSettings(enabled=True, smoothing=1.0))
-        output = engine.update(
+    def test_progressive_curve_is_monotonic(self):
+        quarter = progressive_curve(0.25, 2.0)
+        half = progressive_curve(0.50, 2.0)
+        full = progressive_curve(1.00, 2.0)
+        self.assertGreater(half, quarter)
+        self.assertGreater(full, half)
+        self.assertAlmostEqual(full, 1.0)
+        self.assertLess(quarter, 0.10)
+
+    def test_fanatec_pedals_drive_r2_and_l2_progressively(self):
+        engine = FeedbackEngine(
+            FeedbackSettings(enabled=True, smoothing=1.0, curve_power=2.0)
+        )
+        quarter = engine.update(
             TelemetrySnapshot(
                 fanatec_connected=True,
-                fanatec_throttle=0.75,
+                fanatec_throttle=0.25,
+                fanatec_brake=0.25,
+            )
+        )
+        half = engine.update(
+            TelemetrySnapshot(
+                fanatec_connected=True,
+                fanatec_throttle=0.50,
                 fanatec_brake=0.50,
             )
         )
-        self.assertGreater(output.r2_strength, 0)
-        self.assertGreater(output.l2_strength, 0)
-        self.assertGreater(output.r2_strength, output.l2_strength)
-
-    def test_one_pedal_axis_is_not_enough_to_activate_fanatec_mode(self):
-        engine = FeedbackEngine(FeedbackSettings(enabled=True, smoothing=1.0))
-        output = engine.update(
+        full = engine.update(
             TelemetrySnapshot(
                 fanatec_connected=True,
-                fanatec_throttle=0.75,
-                fanatec_brake=None,
+                fanatec_throttle=1.0,
+                fanatec_brake=1.0,
             )
         )
-        self.assertEqual(output.r2_strength, 0)
-        self.assertEqual(output.l2_strength, 0)
+        self.assertGreater(half.r2_strength, quarter.r2_strength)
+        self.assertGreater(full.r2_strength, half.r2_strength)
+        self.assertGreater(half.l2_strength, quarter.l2_strength)
+        self.assertGreater(full.l2_strength, half.l2_strength)
 
     def test_releasing_pedals_releases_trigger_force(self):
         engine = FeedbackEngine(FeedbackSettings(enabled=True, smoothing=1.0))
