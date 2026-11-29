@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
+import time
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,6 +32,7 @@ class FanatecInput:
         self._joystick = None
         self._device_index = None
         self._last_error = ""
+        self._next_scan = 0.0
         self.axis_map: dict[str, int | None] = {
             "throttle": None,
             "brake": None,
@@ -63,9 +65,7 @@ class FanatecInput:
     def save_config(self) -> None:
         self.config_path.parent.mkdir(parents=True, exist_ok=True)
         payload = {"axis_map": self.axis_map, "invert": self.invert}
-        self.config_path.write_text(
-            json.dumps(payload, indent=2), encoding="utf-8"
-        )
+        self.config_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
     def set_axis(self, control: str, axis: int | None) -> None:
         if control not in self.axis_map:
@@ -81,21 +81,28 @@ class FanatecInput:
 
     @staticmethod
     def _normalize_pedal(raw: float, invert: bool) -> float:
-        # O SDL normaliza eixos DirectInput para -1..+1.
+        # Os eixos de joystick do SDL são normalizados para -1..+1.
         value = max(0.0, min(1.0, (float(raw) + 1.0) / 2.0))
         return 1.0 - value if invert else value
+
+    @staticmethod
+    def _normalize_steering(raw: float, invert: bool) -> float:
+        value = max(-1.0, min(1.0, float(raw)))
+        return -value if invert else value
 
     def _init_sdl(self) -> None:
         if self._pygame is not None:
             return
         import pygame
 
+        pygame.init()
         pygame.joystick.init()
         self._pygame = pygame
 
     def _find_device(self) -> bool:
         self._init_sdl()
         pygame = self._pygame
+        self._next_scan = time.monotonic() + 1.0
         pygame.joystick.quit()
         pygame.joystick.init()
 
@@ -113,7 +120,9 @@ class FanatecInput:
 
         self._joystick = None
         self._device_index = None
-        self._last_error = "Fanatec não encontrado. Verifique USB, driver e modo PC (LED vermelho)."
+        self._last_error = (
+            "Fanatec não encontrado. Verifique USB, driver e modo PC (LED vermelho)."
+        )
         return False
 
     def poll(self) -> FanatecSnapshot:
@@ -122,7 +131,7 @@ class FanatecInput:
             self._pygame.event.pump()
 
             if self._joystick is None or not self._joystick.get_init():
-                if not self._find_device():
+                if time.monotonic() < self._next_scan or not self._find_device():
                     return FanatecSnapshot(error=self._last_error)
 
             joystick = self._joystick
@@ -143,6 +152,10 @@ class FanatecInput:
                 axis = self.axis_map[control]
                 if axis is None or axis < 0 or axis >= len(axes):
                     return None
+                if control == "steering":
+                    return self._normalize_steering(
+                        axes[axis], self.invert[control]
+                    )
                 return self._normalize_pedal(axes[axis], self.invert[control])
 
             return FanatecSnapshot(
@@ -157,6 +170,7 @@ class FanatecInput:
         except Exception as exc:
             self._joystick = None
             self._device_index = None
+            self._next_scan = 0.0
             self._last_error = f"Falha ao ler Fanatec: {exc}"
             return FanatecSnapshot(error=self._last_error)
 
@@ -169,7 +183,9 @@ class FanatecInput:
         try:
             if self._pygame is not None:
                 self._pygame.joystick.quit()
+                self._pygame.quit()
         except Exception:
             pass
         self._joystick = None
         self._device_index = None
+        self._pygame = None
