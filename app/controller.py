@@ -47,11 +47,10 @@ class DualSenseController:
             if value == 0:
                 setattr(self, force_attr, 0)
 
-        # A força é atualizada somente quando muda o suficiente para evitar
-        # tráfego HID desnecessário, mas acompanha continuamente o pedal.
         if value > 0:
             previous = getattr(self, force_attr)
-            if previous is None or abs(value - previous) >= 2:
+            # 1 ponto de diferença = ajuste fino da força progressiva.
+            if previous is None or abs(value - previous) >= 1:
                 trigger.setForce(1, value)
                 setattr(self, force_attr, value)
 
@@ -59,6 +58,7 @@ class DualSenseController:
         if not self.connected or self.device is None:
             return
         try:
+            # Os valores já chegam progressivos do motor de feedback.
             self._apply_trigger(self.device.triggerR, command.r2_strength, "r2")
             self._apply_trigger(self.device.triggerL, command.l2_strength, "l2")
 
@@ -66,6 +66,7 @@ class DualSenseController:
             high = max(0, min(255, round(float(command.high_frequency) * 255)))
             self.device.setLeftMotor(low)
             self.device.setRightMotor(high)
+            self.error = ""
         except Exception as exc:
             self.error = f"Erro ao enviar feedback: {exc}"
             self.neutral()
@@ -78,6 +79,8 @@ class DualSenseController:
 
             self.device.triggerL.setMode(TriggerModes.Off)
             self.device.triggerR.setMode(TriggerModes.Off)
+            self.device.triggerL.setForce(1, 0)
+            self.device.triggerR.setForce(1, 0)
             self.device.setLeftMotor(0)
             self.device.setRightMotor(0)
             self._r2_force = self._l2_force = 0
